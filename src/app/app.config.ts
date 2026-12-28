@@ -30,12 +30,13 @@ import { provideToastr } from 'ngx-toastr';
 import { routes } from './app.routes';
 import { BrandingService } from './core/service/branding-service/branding.service';
 import { runtimeTenantInterceptor } from './core/interceptor/runtime-tenant.interceptor';
+import { sessionInterceptor } from './core/interceptor/session.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
     provideAnimations(),
-    provideHttpClient(withXhr(), withInterceptors([runtimeTenantInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([runtimeTenantInterceptor, sessionInterceptor])),
     provideAppInitializer(() => inject(BrandingService).load()),
     provideToastr({
       timeOut: 3000,

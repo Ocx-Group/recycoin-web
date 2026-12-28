@@ -1,4 +1,4 @@
-import { UserService } from '@app/core/service/user-service/user.service';
+import { AffiliateService } from '@app/core/service/affiliate-service/affiliate.service';
 import { ChangeDetectorRef, Component, ViewChild, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import {
@@ -9,7 +9,6 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { User } from '@app/core/models/user-model/user.model';
 import { CommonModule } from '@angular/common';
 
 import { TranslatePipe } from '@ngx-translate/core';
@@ -27,7 +26,6 @@ import { UserAffiliate } from '@app/core/models/user-affiliate-model/user.affili
 export class MyProfileEditPersonalInfoModalComponent implements OnInit {
   editPersonalInfoForm: FormGroup;
   submitted = false;
-  public user: User = new User();
   @Input() personalInfo: any = [];
   @ViewChild('editPersonalInfoModal') editPersonalInfoModal: NgbModal;
   activeTab: 'profile' | 'documents' = 'profile';
@@ -36,7 +34,7 @@ export class MyProfileEditPersonalInfoModalComponent implements OnInit {
     private readonly modalService: NgbModal,
     private readonly formBuilder: FormBuilder,
     private readonly toastr: ToastrService,
-    private readonly userService: UserService,
+    private readonly affiliateService: AffiliateService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -94,15 +92,17 @@ export class MyProfileEditPersonalInfoModalComponent implements OnInit {
     if (this.editPersonalInfoForm.invalid) {
       return;
     }
-    this.user = this.personalInfo;
+    const { user_name, last_name, email, phone, address } =
+      this.editPersonalInfoForm.value;
+    const changes = { name: user_name, last_name, email, phone, address };
 
-    this.user.name = this.editPersonalInfoForm.value.user_name;
-    this.user.last_name = this.editPersonalInfoForm.value.last_name;
-    this.user.email = this.editPersonalInfoForm.value.email;
-    this.user.phone = this.editPersonalInfoForm.value.phone;
-    this.user.address = this.editPersonalInfoForm.value.address;
-    this.userService.updateUser(this.user).subscribe(response => {
-      if (response.success) {
+    // Only what the form edits: the service leaves every other field as it is.
+    this.affiliateService.updateAffiliate({
+      id: this.personalInfo.id,
+      ...changes,
+    } as UserAffiliate).subscribe(affiliate => {
+      if (affiliate) {
+        Object.assign(this.personalInfo, changes);
         this.showSuccess('The user was update successfully!');
         this.closeModals();
       }

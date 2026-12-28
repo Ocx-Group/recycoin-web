@@ -2,6 +2,8 @@ import { Country } from '../country-model/country.model';
 
 export class UserAffiliate {
   id: number;
+  /** Session token. Only the login returns it. */
+  token?: string;
   user_name: string;
   name: string;
   password: string;

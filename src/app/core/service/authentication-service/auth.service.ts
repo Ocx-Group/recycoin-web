@@ -310,7 +310,21 @@ export class AuthService {
     return of({ success: false });
   }
 
+  /**
+   * Only the login returns the token. The screens that save the user again after editing
+   * it bring one without token, and would otherwise end the session.
+   */
+  private keepToken(
+    user: { id: number; token?: string } | null,
+    current: { id: number; token?: string } | null,
+  ): void {
+    if (user && !user.token && current?.token && current.id === user.id) {
+      user.token = current.token;
+    }
+  }
+
   public setUserAffiliateValue(user: UserAffiliate) {
+    this.keepToken(user, this.currentUserAffiliateValue);
     localStorage.setItem('currentUserAffiliate', JSON.stringify(user));
 
     // Actualizar signal
@@ -318,6 +332,7 @@ export class AuthService {
   }
 
   public setUserAdminValue(user: User) {
+    this.keepToken(user, this.currentUserAdminValue);
     localStorage.setItem('currentUserAdmin', JSON.stringify(user));
 
     // Actualizar signal

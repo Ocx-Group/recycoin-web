@@ -5,7 +5,11 @@
 #   4. La verificacion se realiza por endpoints publicos, sin acceso a pods.
 # =============================================================================
 # Deploy Production
-# Trigger: push a 'main' o tag vX.Y.Z (o manual via workflow_dispatch)
+# Trigger: push a 'main' (o manual via workflow_dispatch desde 'main')
+#
+# Los secretos deben vivir en el environment 'production', limitado a la rama
+# 'main'. Las condiciones de este archivo evitan errores; quien frena a alguien que
+# edite el workflow es el environment.
 # =============================================================================
 
 name: Deploy to Production
@@ -13,8 +17,10 @@ name: Deploy to Production
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: prod-deploy-recycoin-web
@@ -28,33 +34,39 @@ jobs:
   build-and-push:
     name: Build & Push Docker Image
     runs-on: ubuntu-latest
+    environment: production
     outputs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
           lfs: true
 
       - name: Pull LFS files
         run: git lfs pull
 
+      - name: Only commits that are already in main
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Este commit no esta en main. No se despliega."
+            exit 1
+          fi
+
       - name: Compute image tag
         id: version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/}"
-          else
-            VERSION="sha-$(echo "$GITHUB_SHA" | cut -c1-8)"
-          fi
+          VERSION="sha-${GITHUB_SHA::8}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building production with tag: $VERSION"
 
       - name: Install doctl
-        uses: digitalocean/action-doctl@v2
+        uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
         with:
           token: ${{ secrets.DO_TOKEN }}
 
@@ -62,10 +74,10 @@ jobs:
         run: doctl registry login --expiry-seconds 3600
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build & Push recycoin-web
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
@@ -86,7 +98,7 @@ jobs:
 
     steps:
       - name: Create release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           tag_name: ${{ needs.build-and-push.outputs.version }}
           target_commitish: ${{ github.sha }}
