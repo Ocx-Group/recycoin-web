@@ -121,12 +121,15 @@ export class ResetComponent implements OnInit {
 
     this.affiliateService.resetPassword(requestResetPassword).subscribe({
       next: value => {
-        if (value) {
-          this.confirmation();
-          setTimeout(() => {
-            this.router.navigate(['/signin']);
-          }, 2000);
+        // El rechazo tambien llega con estado 200.
+        if (!value?.success) {
+          this.showExpiredLinkMessage();
+          return;
         }
+        this.confirmation();
+        setTimeout(() => {
+          this.router.navigate(['/signin']);
+        }, 2000);
       },
       error: err => {},
     });

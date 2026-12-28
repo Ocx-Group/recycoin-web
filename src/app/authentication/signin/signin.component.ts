@@ -119,7 +119,6 @@ export class SigninComponent implements OnInit, OnDestroy {
 
     this.authService.fetchIpAddress().subscribe(ip => {
       signin.ipAddress = ip;
-      console.log(signin);
 
       if (signin.userName === '' || signin.password === '') {
         return;
