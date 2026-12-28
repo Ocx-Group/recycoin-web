@@ -79,7 +79,7 @@ export class ForgotComponent implements OnInit {
   emailConfirmation() {
     Swal.fire({
       title: 'Restablecimiento de contraseña',
-      text: 'Se ha enviado un correo electrónico con un enlace para restablecer su contraseña. Por favor, revisa la bandeja de entrada o carpeta de spam.',
+      text: 'Si el correo está registrado, le llegará un enlace para restablecer su contraseña. Por favor, revise la bandeja de entrada o la carpeta de spam. Si no lo recibe, vuelva a solicitarlo en cinco minutos.',
       icon: 'success',
       confirmButtonText: 'Entendido',
     });

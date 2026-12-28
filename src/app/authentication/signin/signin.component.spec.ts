@@ -2,9 +2,12 @@ import { Injectable } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { provideToastr } from 'ngx-toastr';
+import { provideToastr, ToastrService } from 'ngx-toastr';
 import {
   provideTranslateService,
   TranslateLoader,
@@ -108,6 +111,45 @@ describe('SigninComponent: las etiquetas se traducen aunque el idioma llegue tar
     pintadas.forEach(([clave, texto]) => {
       expect(despues).withContext(clave + ' sigue cruda').not.toContain(clave);
       expect(despues).withContext('falta la traduccion de ' + clave).toContain(texto);
+    });
+  });
+});
+
+describe('SigninComponent: el servidor no acepta la peticion', () => {
+  let componente: SigninComponent;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SigninComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNoopAnimations(),
+        provideToastr(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+
+    componente = TestBed.createComponent(SigninComponent).componentInstance;
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  [429, 500, 0].forEach(estado => {
+    it(`avisa y deja volver a intentarlo (${estado})`, () => {
+      const aviso = spyOn(TestBed.inject(ToastrService), 'error');
+      componente.authLogin.patchValue({ email: 'maria', pwd: 'Maria#2026' });
+
+      componente.loginSubmitted();
+      http.expectOne(r => r.url.includes('ipify')).flush({ ip: '198.51.100.20' });
+      const entrada = http.expectOne(r => r.url.endsWith('/auth/login'));
+      expect(componente.loading()).toBeTrue();
+      if (estado === 0) entrada.error(new ProgressEvent('error'));
+      else entrada.flush(null, { status: estado, statusText: 'Error' });
+
+      expect(componente.loading()).toBeFalse();
+      expect(aviso).toHaveBeenCalledTimes(1);
     });
   });
 });

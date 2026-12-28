@@ -125,17 +125,25 @@ export class SigninComponent implements OnInit, OnDestroy {
       }
       this.loading.set(true);
 
-      this.authService.loginUser(signin).subscribe((response: Response) => {
-        if (response.success) {
-          if (response.data.is_affiliate) {
-            this.router.navigate(['/app/home']).then();
+      this.authService.loginUser(signin).subscribe({
+        next: (response: Response) => {
+          if (response.success) {
+            if (response.data.is_affiliate) {
+              this.router.navigate(['/app/home']).then();
+            } else {
+              this.router.navigate(['admin/home-admin']).then();
+            }
           } else {
-            this.router.navigate(['admin/home-admin']).then();
+            this.showError(response.message);
           }
-        } else {
-          this.showError(response.message);
-        }
-        this.loading.set(false);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.showError(
+            'No fue posible iniciar sesión. Espera unos segundos y vuelve a intentarlo.',
+          );
+          this.loading.set(false);
+        },
       });
     });
   }
