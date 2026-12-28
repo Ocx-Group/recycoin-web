@@ -13,10 +13,11 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ConfigService } from '@app/config/config.service';
 import { LanguageService } from '@app/core/service/language-service/language.service';
-import { map, Observable, Subscription } from 'rxjs';
+import { map, Observable, Subscription, first } from 'rxjs';
 
 import { UserAffiliate } from '@app/core/models/user-affiliate-model/user.affiliate.model';
 import { ConfigureWalletService } from '@app/core/service/configure-wallet-service/configure-wallet.service';
@@ -72,7 +73,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly ticketHubService: TicketHubService,
     private cdr: ChangeDetectorRef
   ) {
-    this.ticketHubService.connectionEstablished.subscribe(isConnected => {
+    this.ticketHubService.connectionEstablished.pipe(takeUntilDestroyed()).subscribe(isConnected => {
       if (isConnected) {
         this.ticketSummaries$ =
           this.ticketHubService.ticketSummaries.asObservable();
@@ -215,7 +216,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onTicketClick(ticketId: number) {
-    this.ticketHubService.connectionEstablished.subscribe({
+    this.ticketHubService.connectionEstablished.pipe(first(connected => connected)).subscribe({
       next: e => {
         this.ticketHubService
           .markTicketMessagesAsRead(ticketId)

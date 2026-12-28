@@ -47,7 +47,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
 };
 
 /** The same browser can hold both sessions, so the area being used decides which one goes. */
-function currentToken(auth: AuthService, url: string): string | undefined {
+export function currentToken(auth: AuthService, url: string): string | undefined {
   const admin = auth.currentUserAdminValue?.token;
   const affiliate = auth.currentUserAffiliateValue?.token;
   return url.startsWith('/admin') ? admin || affiliate : affiliate || admin;

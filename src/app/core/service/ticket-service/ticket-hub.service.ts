@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
-import {BehaviorSubject, Observable, Subject} from 'rxjs';
+import {NavigationEnd, Router} from '@angular/router';
+import {BehaviorSubject, Observable, Subject, combineLatest, distinctUntilChanged, filter, map, startWith} from 'rxjs';
 import {HubConnectionState} from "@microsoft/signalr";
 
 import {TicketRequest} from '../../models/ticket-model/ticketRequest.model';
@@ -8,13 +9,16 @@ import {TicketMessageRequest} from '../../models/ticket-model/ticket-message-req
 import {Ticket} from '../../models/ticket-model/ticket.model';
 import {environment} from '@environments/environment';
 import {TicketSummary} from '../../models/ticket-model/ticket-summary.model'
+import { AuthService } from '../authentication-service/auth.service';
 import { BrandingService } from '../branding-service/branding.service';
+import { currentToken } from '../../interceptor/session.interceptor';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TicketHubService {
   private hubConnection: signalR.HubConnection;
+  private starting: Promise<void>;
   public messageReceived = new Subject<TicketMessageRequest>();
   public connectionError: Subject<string> = new Subject<string>();
   public ticketCreated: BehaviorSubject<Ticket | null> = new BehaviorSubject<Ticket | null>(null);
@@ -31,11 +35,47 @@ export class TicketHubService {
     return brandId;
   }
 
-  constructor(private readonly brandingService: BrandingService) {
+  constructor(
+    private readonly brandingService: BrandingService,
+    private readonly authService: AuthService,
+    private readonly router: Router,
+  ) {
     this.urlApi = environment.apis.accountServiceSignalR;
-    this.startConnection().then();
     const savedTicket = localStorage.getItem('ticket');
     this.ticketSave = new BehaviorSubject<number | null>(savedTicket ? JSON.parse(savedTicket) : null);
+    this.followSession();
+  }
+
+  /**
+   * The server learns who is connected when the connection opens, and this service outlives the
+   * session: with another user it has to be opened again.
+   */
+  private followSession(): void {
+    combineLatest([
+      this.authService.currentUserAffiliateObs,
+      this.authService.currentUserAdminObs,
+      // The browser can hold both sessions: the area being visited decides.
+      this.router.events.pipe(filter(event => event instanceof NavigationEnd), startWith(null)),
+    ])
+      .pipe(
+        // Null without a user; empty for those who logged in before there were sessions.
+        map(([affiliate, admin]) => (affiliate || admin ? this.sessionToken() : null)),
+        distinctUntilChanged(),
+      )
+      .subscribe(token => {
+        if (this.hubConnection) {
+          this.stopConnection();
+          this.connectionEstablished.next(false);
+        }
+        if (token !== null) {
+          this.hubConnection = null;
+          this.startConnection().catch(() => {});
+        }
+      });
+  }
+
+  private sessionToken(): string {
+    return currentToken(this.authService, this.router.url) ?? '';
   }
 
   public setTicket(ticketId: number) {
@@ -47,13 +87,25 @@ export class TicketHubService {
     return this.ticketSave.asObservable();
   }
 
-  public async startConnection(): Promise<void> {
+  /** The screens that ask for it share one connection, and wait for it if it is still opening. */
+  public startConnection(): Promise<void> {
+    const state = this.hubConnection?.state;
+    if (!state || state === HubConnectionState.Disconnected || state === HubConnectionState.Disconnecting) {
+      this.starting = this.openConnection();
+    }
+    return this.starting;
+  }
+
+  private async openConnection(): Promise<void> {
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl(this.urlApi, {
         skipNegotiation: true,
         transport: signalR.HttpTransportType.WebSockets,
-        withCredentials: true
+        withCredentials: true,
+        accessTokenFactory: () => this.sessionToken()
       })
+      // The default level writes the address to the console, and the session goes in it.
+      .configureLogging(signalR.LogLevel.Warning)
       .withAutomaticReconnect()
       .build();
 

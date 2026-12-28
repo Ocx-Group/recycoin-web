@@ -11,12 +11,13 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {Router, RouterLink} from '@angular/router';
 import {ConfigService} from '@app/config/config.service';
 import {LanguageService} from '@app/core/service/language-service/language.service';
 import {User} from '@app/core/models/user-model/user.model';
 import {TicketHubService} from "@app/core/service/ticket-service/ticket-hub.service";
-import {map, Observable} from "rxjs";
+import {map, Observable, first} from 'rxjs';
 import {TicketSummary} from "@app/core/models/ticket-model/ticket-summary.model";
 import { IconsModule } from '@app/shared';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -56,7 +57,7 @@ export class HeaderAdminComponent implements OnInit, AfterViewInit {
     private ticketHubService: TicketHubService,
     private cdr: ChangeDetectorRef,
   ) {
-    this.ticketHubService.connectionEstablished.subscribe((isConnected) => {
+    this.ticketHubService.connectionEstablished.pipe(takeUntilDestroyed()).subscribe((isConnected) => {
       if (isConnected) {
         this.ticketSummaries$ = this.ticketHubService.ticketSummaries.asObservable();
         this.unreadCount$ = this.ticketSummaries$.pipe(
@@ -183,7 +184,7 @@ export class HeaderAdminComponent implements OnInit, AfterViewInit {
   }
 
   onTicketClick(ticketId: number) {
-    this.ticketHubService.connectionEstablished.subscribe({
+    this.ticketHubService.connectionEstablished.pipe(first(connected => connected)).subscribe({
       next: (e) => {
         this.ticketHubService.markTicketMessagesAsRead(ticketId)
           .then(() => {
