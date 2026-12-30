@@ -29,7 +29,8 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     token ? request.clone({ setHeaders: { [SESSION_HEADER]: token } }) : request,
   ).pipe(
     catchError((error: unknown) => {
-      if (isSessionRequired(error)) {
+      // With another one by now, such as after changing the password, only this request was late.
+      if (isSessionRequired(error) && currentToken(auth, router.url) === token) {
         auth.logoutUser();
         modals.dismissAll();
         // The sign-in screen clears the notices when it opens, so this one waits for it.

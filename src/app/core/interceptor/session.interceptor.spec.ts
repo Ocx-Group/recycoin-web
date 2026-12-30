@@ -114,6 +114,19 @@ describe('sessionInterceptor', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/signin']);
   });
 
+  it('leaves alone a session opened while the request was on its way', () => {
+    auth.currentUserAdminValue = { token: 'old' };
+    http.post(url, {}).subscribe({ error: () => undefined });
+    const request = server.expectOne(url);
+    expect(request.request.headers.get(SESSION_HEADER)).toBe('old');
+
+    auth.currentUserAdminValue = { token: 'new' };
+    request.flush({ reason: 'session_required' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(auth.logoutUser).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('keeps the session on any other error', () => {
     for (const [status, body] of [
       [401, { Message: 'No autorizado' }],

@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import {User} from "../../../core/models/user-model/user.model";
 import {UserService} from "../../../core/service/user-service/user.service";
+import { AuthService } from '@app/core/service/authentication-service/auth.service';
 
 @Component({
     selector: 'app-my-profile-edit-password-modal',
@@ -39,6 +40,7 @@ export class MyProfileEditPasswordModalComponent implements OnInit {
   constructor(
     private modalService: NgbModal,
     private userService: UserService,
+    private authService: AuthService,
     private formBuilder: FormBuilder,
     private toastr: ToastrService
   ) {}
@@ -121,6 +123,7 @@ export class MyProfileEditPasswordModalComponent implements OnInit {
 
     this.userService.updatePassword(this.credentials).subscribe((response) => {
       if (response.success) {
+        this.authService.renewAdminSession(response.data);
         this.showSuccess('The credentials is valid!');
         this.closeModals();
       }

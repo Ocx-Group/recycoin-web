@@ -339,6 +339,24 @@ export class AuthService {
     this.currentUserAdmin.set(user);
   }
 
+  /**
+   * Changing the password closes every session of the account. The server answers with a new one for
+   * whoever changed it, so only the other devices have to sign in again.
+   */
+  public renewAffiliateSession(changed: { id: number; token?: string } | null): void {
+    const user = this.currentUserAffiliateValue;
+    if (user && changed?.token && changed.id === user.id) {
+      this.setUserAffiliateValue({ ...user, token: changed.token });
+    }
+  }
+
+  public renewAdminSession(changed: { id: number; token?: string } | null): void {
+    const user = this.currentUserAdminValue;
+    if (user && changed?.token && changed.id === user.id) {
+      this.setUserAdminValue({ ...user, token: changed.token });
+    }
+  }
+
   getLoginMovementsByAffiliatedId(affiliateId: number) {
     return this.http
       .get<Response>(

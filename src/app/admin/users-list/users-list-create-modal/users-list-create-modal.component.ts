@@ -75,7 +75,8 @@ export class UsersListCreateModalComponent implements OnInit {
         confirm_password: ['', [Validators.required, Validators.minLength(6)]],
         phone: ['', Validators.required],
         rol_id: ['', Validators.required],
-        status: [],
+        // Un usuario inactivo no puede entrar al panel.
+        status: [true],
         observation: ['', Validators.required],
         address: ['', Validators.required],
       },
