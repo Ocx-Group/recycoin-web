@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, Router } from '@angular/router';
 
+import { isAdministrator } from '../models/rol-model/rol.model';
 import { AuthService } from '../service/authentication-service/auth.service';
 
 /**
  * Mirrors the `BrandAdministrator` policy of ConfigurationService, which requires
- * the `Administrador` role. `AuthGuardAdmin` only proves that an administrative
+ * the `Administrador` or `SUPER_ADMIN` role. `AuthGuardAdmin` only proves that an administrative
  * session exists, so without this guard a lesser role could open the branding
  * screen and only discover the restriction through a 403.
  */
@@ -17,7 +18,7 @@ export class BrandAdministratorGuard implements CanActivate {
   ) {}
 
   canActivate(): boolean {
-    if (this.authService.currentUserAdminValue?.rol_name === 'Administrador') {
+    if (isAdministrator(this.authService.currentUserAdminValue?.rol_name)) {
       return true;
     }
 

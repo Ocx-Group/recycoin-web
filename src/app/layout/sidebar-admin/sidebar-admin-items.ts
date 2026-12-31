@@ -34,7 +34,8 @@ export const ROUTESADMIN: RouteInfo[] = [
     groupTitle: false,
     badge: '',
     badgeClass: '',
-    roles: ['Administrador'],
+    // El servidor no deja a nadie más crear, cambiar ni borrar usuarios del panel.
+    roles: ['SUPER_ADMIN'],
     submenu: [
       {
         path: '/admin/users-list',

@@ -16,3 +16,8 @@ export class Rol {
   }
 
 }
+
+/** El super administrador llega a todo lo que llega un administrador. */
+export function isAdministrator(rolName?: string): boolean {
+  return rolName === 'Administrador' || rolName === 'SUPER_ADMIN';
+}

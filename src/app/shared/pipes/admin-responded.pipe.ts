@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { map, Observable, of } from 'rxjs';
 
+import { isAdministrator } from '@app/core/models/rol-model/rol.model';
 import { Ticket } from '@app/core/models/ticket-model/ticket.model';
 import { UserService } from '@app/core/service/user-service/user.service';
 
@@ -13,7 +14,7 @@ export class AdminRespondedPipe implements PipeTransform {
 
   constructor(private userService: UserService) {
     this.adminIds$ = this.userService.getAll().pipe(
-      map(users => users.filter(user => user.rol_name === 'Administrador').map(admin => admin.id))
+      map(users => users.filter(user => isAdministrator(user.rol_name)).map(admin => admin.id))
     );
   }
 
